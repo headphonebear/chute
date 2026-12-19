@@ -1,0 +1,22 @@
+# Chute on chute.headphonebear.de: nginx with static files behind Traefik.
+# Next to this file on the server: nginx.conf and site/ (the game itself).
+services:
+  chute:
+    image: nginx:1.31.2-alpine
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.services.chute.loadbalancer.server.port=80"
+      - "traefik.http.routers.chute.rule=Host(`chute.headphonebear.de`)"
+      - "traefik.http.routers.chute.entrypoints=websecure"
+      - "traefik.http.routers.chute.tls.certresolver=leresolver"
+      - "traefik.http.routers.chute.service=chute"
+    networks:
+      - proxy
+    restart: unless-stopped
+
+networks:
+  proxy:
+    external: true

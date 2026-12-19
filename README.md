@@ -10,6 +10,8 @@ layer and it disappears in a flash of light. Leave holes and it gets crowded.
 
 ## Play
 
+**👉 [chute.headphonebear.de](https://chute.headphonebear.de)**
+
 It runs in any current browser with WebGL 2, with keyboard or gamepad. No account,
 no tracking, no server behind it, nothing is loaded from anywhere else.
 
@@ -55,6 +57,7 @@ node --test                   # the rules, tested without a screen
 | `common/input.js` | keyboard and gamepads become actions |
 | `common/glow.js` | the neon glow |
 | `texts.js`, `version.js` | words and version number |
+| `deploy/` | how it runs on chute.headphonebear.de (nginx behind Traefik) |
 
 Rules and picture are strictly separate. A piece *jumps* to its new position at once,
 only the picture glides after it, so the game never feels slower than your fingers.
