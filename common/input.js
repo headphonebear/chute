@@ -48,6 +48,9 @@ export function createInput(keymap = KEYMAP) {
   // Keys that went down since the last frame. WHY: a quick tap can go down AND up
   // between two frames. Without this list the game would never see it.
   const tapped = new Set();
+  // Fingers (see touch.js), for player 1: buttons held on the screen, buttons tapped
+  // since the last frame, and single steps still to be made.
+  const touch = { down: new Set(), tapped: new Set(), steps: {} };
   // Player → { held:Set, prev:Set, stick:{x,y}, sources:[] }
   const players = { 1: blank(), 2: blank() };
 
@@ -58,7 +61,7 @@ export function createInput(keymap = KEYMAP) {
     if (!e.repeat) tapped.add(e.code);
   });
   window.addEventListener('keyup', e => keysDown.delete(e.code));
-  window.addEventListener('blur', () => keysDown.clear());  // avoid "stuck" keys after alt-tab
+  window.addEventListener('blur', () => { keysDown.clear(); touch.down.clear(); });  // avoid "stuck" keys after alt-tab
 
   // Call once per frame, BEFORE the game reads anything.
   function update() {
@@ -86,6 +89,8 @@ export function createInput(keymap = KEYMAP) {
       if (keysDown.has(code)) { players[1].look.x += x; players[1].look.y += y; }
     }
     tapped.clear();
+    for (const action of [...touch.down, ...touch.tapped]) players[1].held.add(action);
+    touch.tapped.clear();
 
     // Gamepads: the n-th connected pad belongs to player n.
     const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
@@ -116,6 +121,9 @@ export function createInput(keymap = KEYMAP) {
         else if (now >= p.nextPulse[action]) { p.pulses.add(action); p.nextPulse[action] = now + REPEAT_EVERY; }
       }
     }
+    for (const [action, count] of Object.entries(touch.steps)) {
+      if (count > 0) { players[1].pulses.add(action); touch.steps[action]--; }  // one per frame
+    }
   }
 
   return {
@@ -130,6 +138,13 @@ export function createInput(keymap = KEYMAP) {
     stick: (player) => ({ ...players[player].stick }),
     // the camera stick, same range
     look: (player) => ({ ...players[player].look }),
+    // from the touch layer: a button on the screen goes down / up ...
+    hold(action, on) {
+      if (on) { touch.down.add(action); touch.tapped.add(action); } else touch.down.delete(action);
+    },
+    // ... a button is tapped once, or the piece shall move by one cell
+    tap(action) { touch.tapped.add(action); },
+    step(action) { touch.steps[action] = (touch.steps[action] ?? 0) + 1; },
     // for on-screen debugging: what is player n doing, and from where?
     debug: (player) => ({ actions: [...players[player].held], sources: players[player].sources }),
   };

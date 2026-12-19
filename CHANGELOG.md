@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 (2026-12-19)
+
+Chute fits into your pocket.
+
+- Touch controls: one finger drags the piece, two fingers turn the view, buttons
+  for turning, tipping and dropping; upright and sideways
+- Pauses by itself when you switch to another app
+- A new round can no longer start by accident right after the shaft is full
+- `?fps=1` shows how fast your device draws
+
 ## 0.1.0 (2026-12-19)
 
 First version, built in one afternoon.

@@ -12,7 +12,8 @@ layer and it disappears in a flash of light. Leave holes and it gets crowded.
 
 **👉 [chute.headphonebear.de](https://chute.headphonebear.de)**
 
-It runs in any current browser with WebGL 2, with keyboard or gamepad. No account,
+It runs in any current browser with WebGL 2, with keyboard, gamepad or your fingers.
+Tested on a PC, an Xbox and an old Android phone. No account,
 no tracking, no server behind it, nothing is loaded from anywhere else.
 
 | | Keyboard | Controller (Xbox layout) |
@@ -26,6 +27,9 @@ no tracking, no server behind it, nothing is loaded from anywhere else.
 | Reset the view | `T` | `Y` |
 | Colours by height / by piece | `C` | `⧉` |
 
+On phones and tablets: **drag one finger** to slide the piece, **two fingers** to look
+around, and use the buttons for turning, tipping and dropping.
+
 Landed cubes are coloured **by height**: same colour means same layer, and a lonely
 blue spot between turquoise ones is a deep hole. White frames show where the piece
 will land.
@@ -37,6 +41,8 @@ Options go into the address, for example `?w=5&lang=en`:
 | `w=4` … `w=7` | width of the shaft (default 4; 5 is serious) |
 | `lang=de`, `lang=en` | language (default: your browser's) |
 | `glow=0`, `space=0` | no neon, no nebula, for slow devices |
+| `fps=1` | show pictures per second (typical · slow moments) |
+| `touch=1`, `touch=0` | force the touch buttons on or off |
 
 ## Run it yourself
 
@@ -55,6 +61,7 @@ node --test                   # the rules, tested without a screen
 | `main.js` | draws what the rules say, and turns input into moves |
 | `space.js` | nebula and stars |
 | `common/input.js` | keyboard and gamepads become actions |
+| `common/touch.js` | fingers become actions, too |
 | `common/glow.js` | the neon glow |
 | `texts.js`, `version.js` | words and version number |
 | `deploy/` | how it runs on chute.headphonebear.de (nginx behind Traefik) |

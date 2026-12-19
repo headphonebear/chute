@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { createInput } from './common/input.js';
 import { createGlow } from './common/glow.js';
+import { createTouch } from './common/touch.js';
 import { createGame, PIECES } from './game.js';
 import { createSpace } from './space.js';
 import { lang, text } from './texts.js';
@@ -20,6 +21,7 @@ document.documentElement.lang = lang;
 for (const [id, words] of Object.entries(
   { help: text.help, err: text.noWebGL, nexttitle: text.next, gaugetitle: text.layers, version: `Chute ${VERSION}` }))
   document.getElementById(id).innerHTML = words;
+for (const el of document.querySelectorAll('[data-text]')) el.textContent = text[el.dataset.text];
 
 // ── Settings: the "Stellschrauben" ─────────────────────────────────────────────
 // Cells across (x and z): 4 unless the address says otherwise, e.g. ?w=5
@@ -223,11 +225,40 @@ function placeCamera() {
   camera.lookAt(target);
 }
 
+let touchMode = false;
+
 function resize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   glow?.resize();
   camera.aspect = window.innerWidth / window.innerHeight;
+  camera.zoom = 1;
+  camera.clearViewOffset();
+  if (touchMode) fitIntoField();
   camera.updateProjectionMatrix();
+}
+
+// On a phone the buttons need room. #field in index.html is the part of the screen
+// that stays free; zoom and shift the picture until the whole shaft sits inside it.
+function fitIntoField() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const field = document.getElementById('field').getBoundingClientRect();
+  const tiltNow = tilt;
+  tilt = TILT_START;
+  placeCamera();
+  camera.updateMatrixWorld();
+  camera.updateProjectionMatrix();
+  const xs = [], ys = [];        // the eight corners of the shaft, in pixels from the middle
+  for (const x of [-WIDTH / 2, WIDTH / 2]) for (const z of [-WIDTH / 2, WIDTH / 2]) for (const y of [0, -DEPTH]) {
+    const p = new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), TURN_START).project(camera);
+    xs.push(p.x * w / 2); ys.push(-p.y * h / 2);
+  }
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  camera.zoom = Math.min(field.width / (x1 - x0), field.height / (y1 - y0));
+  camera.setViewOffset(w, h,
+    w / 2 + camera.zoom * (x0 + x1) / 2 - (field.left + field.width / 2),
+    h / 2 + camera.zoom * (y0 + y1) / 2 - (field.top + field.height / 2), w, h);
+  tilt = tiltNow;
+  placeCamera();
 }
 window.addEventListener('resize', resize);
 resize();
@@ -270,12 +301,16 @@ const input = createInput({
   2: {},
 });
 const clock = new THREE.Clock();
+const showSpeed = new URLSearchParams(location.search).get('fps') === '1';
+let times = [], lastFrame = performance.now();
 const hud = document.getElementById('hud');
 const message = document.getElementById('message');
 const DROP_LOCK = 300;  // ms after a drop in which a second one is ignored: "Oooops!"
-let lastDrop = -Infinity;
+let lastDrop = -Infinity, overSince = null;
 let sinceStep = 0, paused = false, clearedBefore = 0;
-window.addEventListener('blur', () => { if (!game.over) paused = true; });
+const pause = () => { if (!game.over) paused = true; };
+window.addEventListener('blur', pause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });  // a phone call
 
 // "Right" must mean right on the SCREEN, even when the shaft has been turned. So
 // take the nearest quarter turn of the shaft and turn the direction back by it.
@@ -284,6 +319,42 @@ function onScreen(action, dx, dz) {
   const c = Math.round(Math.cos(quarter)), s = Math.round(Math.sin(quarter));
   return action(dx * c - dz * s, dx * s + dz * c);
 }
+
+// ── Fingers ───────────────────────────────────────────────────────────────────
+const LOOK_PER_PIXEL = 0.008;
+createTouch(renderer.domElement, input, {
+  cell: cellOnScreen,
+  look(dx, dy) {
+    shaft.rotation.y += dx * LOOK_PER_PIXEL;
+    tilt = THREE.MathUtils.clamp(tilt + dy * LOOK_PER_PIXEL / 2, TILT_MIN, TILT_MAX);
+  },
+  tap() { if (paused || game.over) input.tap('a'); },
+});
+
+// How far one step right / down goes on the screen, in pixels, where the piece is now.
+// Not less than a thumb can aim at (deep down cells are tiny), and not endlessly far.
+function cellOnScreen() {
+  const spot = (dx, dz) => onScreen((gx, gz) => {
+    const p = shaft.localToWorld(goal.clone().add(new THREE.Vector3(gx, 0, gz))).project(camera);
+    return new THREE.Vector2(p.x * window.innerWidth / 2, -p.y * window.innerHeight / 2);
+  }, dx, dz);
+  const here = spot(0, 0);
+  return { right: spot(1, 0).sub(here).clampLength(34, 56), down: spot(0, 1).sub(here).clampLength(34, 56) };
+}
+
+// Show the buttons on phones and tablets, or as soon as a finger touches the screen.
+// Whoever picks up a keyboard or a controller gets the big picture back.
+function setTouchMode(on) {
+  if (on === touchMode) return;
+  touchMode = on;
+  document.body.classList.toggle('touch', on);
+  resize();
+}
+const wishTouch = new URLSearchParams(location.search).get('touch');
+setTouchMode(wishTouch ? wishTouch !== '0' : matchMedia('(pointer: coarse) and (hover: none)').matches);
+window.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') setTouchMode(true); }, true);
+window.addEventListener('keydown', () => setTouchMode(false));
+window.addEventListener('gamepadconnected', () => setTouchMode(false));
 
 function play(p) {
   let changed = false;
@@ -317,7 +388,7 @@ function frame() {
 
     if (game.over) {
       // A moment to see what happened, before a hasty Space wipes it all away.
-      if (input.pressed(p, 'a') && performance.now() - lastDrop > 1000) { game.reset(); sinceStep = 0; changed = true; }
+      if (input.pressed(p, 'a') && performance.now() - overSince > 1000) { game.reset(); sinceStep = 0; changed = true; }
     } else if (paused) {
       if (input.pressed(p, 'start') || input.pressed(p, 'a')) paused = false;
     } else if (input.pressed(p, 'start')) {
@@ -331,6 +402,7 @@ function frame() {
     sinceStep += dt;
     if (sinceStep >= STEP_SECONDS) { sinceStep = 0; game.step(); changed = true; }
   }
+  if (!game.over) overSince = null; else overSince ??= performance.now();
   if (changed) redraw();
   glide(dt);
   if (game.cleared > clearedBefore) {
@@ -344,14 +416,28 @@ function frame() {
   nextBox.style.transform = `rotate(${-shaft.rotation.y}rad)`;  // turns along with the shaft
 
   hud.innerHTML = `${text.layers}: <b>${game.cleared}</b><br>${text.pieces}: <b>${game.landed}</b>`;
-  message.textContent = game.over ? text.over
-    : paused ? text.paused : '';
+  message.innerHTML = game.over ? (touchMode ? text.touchOver : text.over)
+    : paused ? (touchMode ? text.touchPaused : text.paused) : '';
+  document.body.classList.toggle('started', game.landed > 1);  // the hint has done its job
+  if (showSpeed) measure();
 
   if (glow) glow.render(scene, camera); else renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 redraw();
 requestAnimationFrame(frame);
+
+// ?fps=1 shows how fast the device draws: the typical and the slow pictures.
+function measure() {
+  const now = performance.now();
+  times.push(now - lastFrame);
+  lastFrame = now;
+  if (times.length < 120) return;
+  times.sort((a, b) => a - b);
+  document.getElementById('version').textContent =
+    `${VERSION} · ${Math.round(1000 / times[60])} fps · ${Math.round(1000 / times[114])} fps`;
+  times = [];
+}
 
 // ── Neon tubes ───────────────────────────────────────────────────────────────
 // WHY not plain lines: WebGL draws those exactly one pixel thin, near or far. Thin
