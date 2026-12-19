@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chute</title>
+<meta name="description" content="A falling-block puzzle in a neon shaft in space">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🕳️</text></svg>">
+<style>
+  html, body { margin:0; height:100%; background:#05070c; overflow:hidden; }
+  canvas { display:block; }
+  /* HUD: sized for the TV, readable from the sofa */
+  #hud { position:fixed; top:1rem; left:1.5rem; color:#cde; font:22px/1.4 system-ui, sans-serif;
+         text-shadow:0 0 6px #000; pointer-events:none; }
+  #hud b { color:#fff; }
+  #help { position:fixed; bottom:1rem; left:1.5rem; color:#89a; font:18px/1.4 system-ui, sans-serif; }
+  #side { position:fixed; top:1rem; right:1.5rem; width:9rem; color:#cde; font:22px/1.4 system-ui, sans-serif;
+          text-shadow:0 0 6px #000; pointer-events:none; }
+  #nextframe { height:9rem; display:grid; place-items:center; margin-bottom:1rem; }
+  #next { display:grid; gap:3px; }
+  #next i { width:1.7rem; height:1.7rem; border-radius:3px; }
+  #next i[style*=background] { box-shadow:0 0 14px 1px rgba(255,255,255,.22); }
+  #gauge i { display:block; height:1rem; margin:3px 0; background:#131a24; border-radius:2px; }
+  #gauge b { display:block; height:100%; border-radius:2px; }
+  #version { position:fixed; bottom:1rem; right:1.5rem; color:#567; font:15px/1.4 system-ui, sans-serif; }
+  #message { position:fixed; top:38%; left:0; right:0; text-align:center; color:#fff;
+             font:bold 34px system-ui, sans-serif; text-shadow:0 0 12px #000, 0 0 4px #000; pointer-events:none; }
+  #err { position:fixed; inset:0; display:none; place-items:center; color:#f66; font:26px system-ui;
+         text-align:center; padding:2rem; }
+</style>
+<!-- WHY an import map: lets main.js say `import * as THREE from 'three'` while the
+     file actually comes from our own vendor/ folder (no internet needed). -->
+<script type="importmap">
+  { "imports": { "three": "./vendor/three/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="hud"></div>
+<div id="help"></div>
+<div id="side"><div id="nexttitle"></div><div id="nextframe"><div id="next"></div></div><div id="gaugetitle"></div><div id="gauge"></div></div>
+<div id="version"></div>
+<div id="message"></div>
+<div id="err"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "chute",
+  "version": "0.1.0",
+  "description": "A falling-block puzzle in a neon shaft in space",
+  "author": "headphonebear",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8765",
+    "test": "node --test"
+  }
+}

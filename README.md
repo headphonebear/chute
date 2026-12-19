@@ -1,0 +1,80 @@
+# 🕳️ Chute
+
+A falling-block puzzle in a neon shaft, somewhere in space. You look down into the
+shaft, pieces sink towards the floor, you slide, turn and tip them. Fill a whole
+layer and it disappears in a flash of light. Leave holes and it gets crowded.
+
+**The first official headphonebear game.** 🐻🎧
+
+![Chute: a neon wireframe shaft in front of a dark nebula, a yellow piece falling, coloured layers below](docs/screenshot.jpg)
+
+## Play
+
+It runs in any current browser with WebGL 2, with keyboard or gamepad. No account,
+no tracking, no server behind it, nothing is loaded from anywhere else.
+
+| | Keyboard | Controller (Xbox layout) |
+|---|---|---|
+| Slide | arrow keys | left stick / d-pad |
+| Turn | `A` `D` | `X` `B` |
+| Tip over | `W` `S` | `LB` `RB` |
+| Drop | `Space` | `A` |
+| Pause | `Esc` | `☰` |
+| Look around | `Q` `E`, `Z` `X` (`Y` `X` on a German keyboard) | right stick |
+| Reset the view | `T` | `Y` |
+| Colours by height / by piece | `C` | `⧉` |
+
+Landed cubes are coloured **by height**: same colour means same layer, and a lonely
+blue spot between turquoise ones is a deep hole. White frames show where the piece
+will land.
+
+Options go into the address, for example `?w=5&lang=en`:
+
+| | |
+|---|---|
+| `w=4` … `w=7` | width of the shaft (default 4; 5 is serious) |
+| `lang=de`, `lang=en` | language (default: your browser's) |
+| `glow=0`, `space=0` | no neon, no nebula, for slow devices |
+
+## Run it yourself
+
+Static files, no build step. Any web server will do:
+
+```bash
+python3 -m http.server 8765   # then open http://localhost:8765
+node --test                   # the rules, tested without a screen
+```
+
+## How it is built
+
+| File | What it does |
+|---|---|
+| `game.js` | the rules: no graphics, no keys, no clock |
+| `main.js` | draws what the rules say, and turns input into moves |
+| `space.js` | nebula and stars |
+| `common/input.js` | keyboard and gamepads become actions |
+| `common/glow.js` | the neon glow |
+| `texts.js`, `version.js` | words and version number |
+
+Rules and picture are strictly separate. A piece *jumps* to its new position at once,
+only the picture glides after it, so the game never feels slower than your fingers.
+
+3D by [three.js](https://threejs.org) (MIT, unchanged copy in `vendor/three`).
+
+## License
+
+Copyright © 2026 headphonebear.
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md). In short: play it, fork it, change it,
+share it, as long as it is not commercial and the `Required Notice` line stays in.
+This makes Chute *source-available*, not "open source" in the strict sense.
+
+**Want to make money with it?** Ask first: headphonebear@proton.me. The bear wants
+his share. 🍯
+
+`vendor/three` is not covered by this; it keeps its own MIT license.
+
+## Credits
+
+Made by **headphonebear**: idea, controls, playtesting, and the 70-layer record.
+Built with **Claude**. To the sound of Cluster, Air and Underworld.
