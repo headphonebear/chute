@@ -86,5 +86,5 @@ his share. 🍯
 
 ## Credits
 
-Made by **headphonebear**: idea, controls, playtesting, and the 70-layer record.
+Made by **headphonebear**: idea, controls, playtesting, and the 124-layer record (506 pieces).
 Built with **Claude**. To the sound of Cluster, Air and Underworld.
