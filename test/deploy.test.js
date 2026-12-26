@@ -12,3 +12,8 @@ test('nginx.conf allows exactly our import map', () => {
   const hash = createHash('sha256').update(map).digest('base64');
   assert(read('deploy/nginx.conf').includes(`'sha256-${hash}'`), `nginx.conf needs 'sha256-${hash}'`);
 });
+
+test('the start page links to the legal pages', () => {
+  for (const page of ['impressum', 'datenschutz'])
+    assert(read('index.html').includes(`href="https://headphonebear.de/${page}/"`), page);
+});

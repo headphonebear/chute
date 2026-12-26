@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-26)
+
+- Links to Impressum and Datenschutz (the legal notice and privacy pages)
+
 ## 0.2.0 (2026-12-19)
 
 Chute fits into your pocket.
