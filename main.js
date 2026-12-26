@@ -12,7 +12,8 @@ import * as THREE from 'three';
 import { createInput } from './common/input.js';
 import { createGlow } from './common/glow.js';
 import { createTouch } from './common/touch.js';
-import { createGame, PIECES } from './game.js';
+import { createGame, PIECES, stepSeconds, speedLevel } from './game.js';
+import { createMenu, readChoice, loadChoice, saveChoice } from './menu.js';
 import { createSpace } from './space.js';
 import { lang, text } from './texts.js';
 import { VERSION } from './version.js';
@@ -24,11 +25,11 @@ for (const [id, words] of Object.entries(
 for (const el of document.querySelectorAll('[data-text]')) el.textContent = text[el.dataset.text];
 
 // ── Settings: the "Stellschrauben" ─────────────────────────────────────────────
-// Cells across (x and z): 4 unless the address says otherwise, e.g. ?w=5
-const WIDTH = THREE.MathUtils.clamp(
-  parseInt(new URLSearchParams(location.search).get('w')) || 4, 4, 7);
-const DEPTH = 12;       // cells deep (y, downwards)
-const STEP_SECONDS = 2.0; // how long a piece rests on each layer
+// Cells across (x and z), cells deep (y, downwards) and speed come from the start
+// screen. The address wins, e.g. ?w=5&d=16
+const choice = readChoice(location.search, loadChoice());
+const { w: WIDTH, d: DEPTH } = choice;
+let rising = choice.speed === 'rising';
 const TURN_SPEED = 2.0; // radians per second at full stick
 const TILT_SPEED = 0.8;
 const TILT_MIN = 0.02, TILT_MAX = 0.75; // 0 = straight down
@@ -216,7 +217,8 @@ scene.add(sun);
 // 50° field of view, looking down into the shaft from above its opening.
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
 const target = new THREE.Vector3(0, -DEPTH * 0.55, 0); // look at a point inside the shaft
-const distance = DEPTH * 1.45;
+// Wide and shallow shafts need the camera further back, or the opening fills the screen.
+const distance = 1.45 * Math.max(DEPTH, WIDTH * 2.6);
 let tilt = TILT_START;
 
 function placeCamera() {
@@ -297,7 +299,7 @@ function fadeFlashes(dt) {
 const input = createInput({
   1: { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
        KeyA: 'x', KeyD: 'b', KeyW: 'lb', KeyS: 'rb',
-       Space: 'a', Enter: 'a', KeyT: 'y', KeyC: 'select', Escape: 'start' },
+       Space: 'a', Enter: 'a', KeyT: 'y', KeyM: 'y', KeyC: 'select', Escape: 'start' },
   2: {},
 });
 const clock = new THREE.Clock();
@@ -311,6 +313,37 @@ let sinceStep = 0, paused = false, clearedBefore = 0;
 const pause = () => { if (!game.over) paused = true; };
 window.addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });  // a phone call
+
+// ── Start screen ──────────────────────────────────────────────────────────────
+let running = false;    // has a round been started from the menu yet?
+const menu = createMenu(input, choice, {
+  onStart(picked) {
+    saveChoice(picked);
+    // The shaft is built once, when the page loads. Another size = load again.
+    if (picked.w !== WIDTH || picked.d !== DEPTH) {
+      const address = new URLSearchParams(location.search);
+      for (const [key, value] of Object.entries({ ...picked, go: 1 })) address.set(key, value);
+      location.search = address;
+      return;
+    }
+    rising = picked.speed === 'rising';
+    game.reset();
+    sinceStep = 0; clearedBefore = 0; paused = false; running = true;
+    lastDrop = performance.now();
+    menu.show(false);
+    redraw();
+  },
+  onBack() { if (running) menu.show(false); },
+});
+const openMenu = () => menu.show(true);
+document.getElementById('menubtn').addEventListener('click', openMenu);
+// Just reloaded for another size: play at once. The next reload asks again.
+const address = new URLSearchParams(location.search);
+if (address.get('go') === '1') {
+  running = true;
+  address.delete('go');
+  history.replaceState(null, '', `?${address}`);
+} else menu.show(true);
 
 // "Right" must mean right on the SCREEN, even when the shaft has been turned. So
 // take the nearest quarter turn of the shaft and turn the direction back by it.
@@ -386,7 +419,11 @@ function frame() {
     if (input.pressed(p, 'y')) { shaft.rotation.y = TURN_START; tilt = TILT_START; }
     if (input.pressed(p, 'select')) { colorByHeight = !colorByHeight; changed = true; }
 
-    if (game.over) {
+    if (menu.open) {
+      menu.update(p);
+    } else if ((paused || game.over) && input.pressed(p, 'y')) {
+      openMenu();
+    } else if (game.over) {
       // A moment to see what happened, before a hasty Space wipes it all away.
       if (input.pressed(p, 'a') && performance.now() - overSince > 1000) { game.reset(); sinceStep = 0; changed = true; }
     } else if (paused) {
@@ -398,9 +435,9 @@ function frame() {
     }
   }
 
-  if (!paused && !game.over) {
+  if (!paused && !game.over && !menu.open) {
     sinceStep += dt;
-    if (sinceStep >= STEP_SECONDS) { sinceStep = 0; game.step(); changed = true; }
+    if (sinceStep >= stepSeconds(game.cleared, rising)) { sinceStep = 0; game.step(); changed = true; }
   }
   if (!game.over) overSince = null; else overSince ??= performance.now();
   if (changed) redraw();
@@ -415,8 +452,11 @@ function frame() {
   placeCamera();
   nextBox.style.transform = `rotate(${-shaft.rotation.y}rad)`;  // turns along with the shaft
 
-  hud.innerHTML = `${text.layers}: <b>${game.cleared}</b><br>${text.pieces}: <b>${game.landed}</b>`;
-  message.innerHTML = game.over ? (touchMode ? text.touchOver : text.over)
+  hud.innerHTML = `${text.layers}: <b>${game.cleared}</b><br>${text.pieces}: <b>${game.landed}</b>`
+    + (rising ? `<br>${text.speed}: <b>${speedLevel(game.cleared)}</b>` : '');
+  document.body.classList.toggle('stopped', !menu.open && (paused || game.over));
+  message.innerHTML = menu.open ? ''
+    : game.over ? (touchMode ? text.touchOver : text.over)
     : paused ? (touchMode ? text.touchPaused : text.paused) : '';
   document.body.classList.toggle('started', game.landed > 1);  // the hint has done its job
   if (showSpeed) measure();

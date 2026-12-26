@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createGame, PIECES } from '../game.js';
+import { createGame, PIECES, stepSeconds } from '../game.js';
+import { CHOICES, readChoice } from '../menu.js';
 import { VERSION } from '../version.js';
 
 const DEPTH = 12;
@@ -116,3 +117,24 @@ for (const width of [4, 5]) {
     assert(layers > 0);
   });
 }
+
+test('calm stays at two seconds, rising gets faster and stops at 0.8', () => {
+  assert.equal(stepSeconds(500, false), 2);
+  assert.deepEqual([0, 4, 5, 10, 59, 60, 500].map(n => stepSeconds(n, true)),
+    [2, 2, 1.9, 1.8, 0.9, 0.8, 0.8]);
+});
+
+test('every offered shaft size can be played', () => {
+  for (const width of CHOICES.w) for (const depth of CHOICES.d) {
+    const { random, roll } = dice(width * 100 + depth);
+    const g = createGame({ width, depth, random });
+    for (let i = 0; i < 2000 && !g.over; i++) { randomMove(g, roll); if (i % 5 === 0) g.step(); }
+    for (const c of g.settled()) assert(c.x < width && c.z < width && c.y < depth);
+  }
+});
+
+test('the address wins over the saved choice, nonsense is ignored', () => {
+  assert.deepEqual(readChoice('', null), { w: 4, d: 12, speed: 'rising' });
+  assert.deepEqual(readChoice('?w=6', { w: 5, d: 16, speed: 'calm' }), { w: 6, d: 16, speed: 'calm' });
+  assert.deepEqual(readChoice('?w=99&d=x', { speed: 'warp' }), { w: 4, d: 12, speed: 'rising' });
+});

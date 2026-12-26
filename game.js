@@ -165,3 +165,10 @@ export function createGame({ width = 5, depth = 12, random = Math.random } = {})
     get lastCleared() { return lastCleared; },  // which ones the last landing took out
   };
 }
+
+// ── Speed ─────────────────────────────────────────────────────────────────────
+// How long a piece rests on each layer. "Calm" is always 2 seconds. "Rising" gets
+// 0.1 s faster for every 5 layers cleared, down to 0.8 s (reached at layer 60).
+export const TOP_LEVEL = 13;
+export const speedLevel = (cleared) => Math.min(TOP_LEVEL, 1 + Math.floor(cleared / 5));
+export const stepSeconds = (cleared, rising) => (rising ? (21 - speedLevel(cleared)) / 10 : 2);

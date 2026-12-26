@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 (2026-12-26)
+
+- A start screen: choose how wide (4 to 7) and how deep (8, 12 or 16) the shaft is
+- Two speeds: calm as before, or rising, a step faster every 5 layers
+
 ## 0.2.1 (2026-12-26)
 
 - Links to Impressum and Datenschutz (the legal notice and privacy pages)

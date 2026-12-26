@@ -1,9 +1,11 @@
 // Everything the player reads. German for German browsers, English for the rest.
 // ?lang=de or ?lang=en overrides that.
 const de = {
+  width: 'Breite', depth: 'Tiefe', speed: 'Tempo', calm: 'Gemütlich', rising: 'Steigend', start: 'START', menu: 'Menü',
+  menuHelp: 'Wählen: Pfeile oder Stick · Start: Enter / A',
   next: 'Nächster Stein', layers: 'Ebenen', pieces: 'Steine',
-  over: 'Schacht voll! Neue Runde: Leertaste / Enter / A',
-  paused: 'Pause. Weiter: Leertaste / Enter / A',
+  over: 'Schacht voll! Neue Runde: Leertaste / Enter / A · Menü: M / Y',
+  paused: 'Pause. Weiter: Leertaste / Enter / A · Menü: M / Y',
   touchOver: 'Schacht voll!<br>Tippen für eine neue Runde', touchPaused: 'Pause<br>Tippen zum Weiterspielen',
   touchHelp: 'Ein Finger zieht den Stein · zwei Finger drehen die Ansicht',
   turn: 'drehen', tip: 'kippen', drop: 'FALLEN',
@@ -13,9 +15,11 @@ const de = {
     Controller: linker Stick · <b>X/B</b> · <b>LB/RB</b> · <b>A</b> · <b>☰</b> · rechter Stick, zurück <b>Y</b> · Farben <b>⧉</b>`,
 };
 const en = {
+  width: 'Width', depth: 'Depth', speed: 'Speed', calm: 'Calm', rising: 'Rising', start: 'START', menu: 'Menu',
+  menuHelp: 'Choose: arrows or stick · Start: Enter / A',
   next: 'Next piece', layers: 'Layers', pieces: 'Pieces',
-  over: 'The shaft is full! New round: Space / Enter / A',
-  paused: 'Paused. Go on: Space / Enter / A',
+  over: 'The shaft is full! New round: Space / Enter / A · Menu: M / Y',
+  paused: 'Paused. Go on: Space / Enter / A · Menu: M / Y',
   touchOver: 'The shaft is full!<br>Tap for a new round', touchPaused: 'Paused<br>Tap to go on',
   touchHelp: 'One finger drags the piece · two fingers turn the view',
   turn: 'turn', tip: 'tip', drop: 'DROP',

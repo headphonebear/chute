@@ -16,6 +16,10 @@ It runs in any current browser with WebGL 2, with keyboard, gamepad or your fing
 Tested on a PC, an Xbox and an old Android phone. No account,
 no tracking, no server behind it, nothing is loaded from anywhere else.
 
+A start screen asks how wide (4 to 7) and how deep (8, 12 or 16) the shaft shall
+be, and how fast. **Calm** is always two seconds per layer. **Rising** gets a step
+faster every 5 layers, down to 0.8 seconds.
+
 | | Keyboard | Controller (Xbox layout) |
 |---|---|---|
 | Slide | arrow keys | left stick / d-pad |
@@ -25,6 +29,7 @@ no tracking, no server behind it, nothing is loaded from anywhere else.
 | Pause | `Esc` | `☰` |
 | Look around | `Q` `E`, `Z` `X` (`Y` `X` on a German keyboard) | right stick |
 | Reset the view | `T` | `Y` |
+| Back to the start screen (when paused or full) | `M` | `Y` |
 | Colours by height / by piece | `C` | `⧉` |
 
 On phones and tablets: **drag one finger** to slide the piece, **two fingers** to look
@@ -39,6 +44,8 @@ Options go into the address, for example `?w=5&lang=en`:
 | | |
 |---|---|
 | `w=4` … `w=7` | width of the shaft (default 4; 5 is serious) |
+| `d=8`, `d=12`, `d=16` | depth of the shaft (default 12) |
+| `speed=calm`, `speed=rising` | the two speeds (default rising) |
 | `lang=de`, `lang=en` | language (default: your browser's) |
 | `glow=0`, `space=0` | no neon, no nebula, for slow devices |
 | `fps=1` | show pictures per second (typical · slow moments) |
@@ -59,6 +66,7 @@ node --test                   # the rules, tested without a screen
 |---|---|
 | `game.js` | the rules: no graphics, no keys, no clock |
 | `main.js` | draws what the rules say, and turns input into moves |
+| `menu.js` | the start screen |
 | `space.js` | nebula and stars |
 | `common/input.js` | keyboard and gamepads become actions |
 | `common/touch.js` | fingers become actions, too |
